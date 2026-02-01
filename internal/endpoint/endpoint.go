@@ -1,6 +1,8 @@
 package endpoint
 
 import (
+	"errors"
+
 	"github.com/gin-gonic/gin"
 	"jt.com/myapp/internal/app_config"
 )
@@ -10,13 +12,6 @@ func Bind() {
 	routes := cfg.Routes
 	router := gin.Default()
 
-	// router.GET("/ping", func(c *gin.Context) {
-	// 	// call the before
-	// 	c.JSON(200, gin.H{
-	// 		"message": "pong",
-	// 	})
-	// 	// call the after
-	// })
 	for _, r := range routes {
 		bindRoute(r, router)
 	}
@@ -35,17 +30,30 @@ func bindRoute(route app_config.Route, router *gin.Engine) {
 }
 
 func bindGetRoute(route app_config.Route, router *gin.Engine) {
-	// TODO: fix me
-	bef0 := app_config.GwCfg.Filters[route.Before[0]]
-	aft0 := app_config.GwCfg.Filters[route.After[0]]
-	handleFuncs := []gin.HandlerFunc{
-		Log(bef0),
-		ErrorOut(),
-		Dummy(),
-		Log(aft0),
+	cfg := app_config.GwCfg
+	var handleFuncs []gin.HandlerFunc
+	for _, filterKey := range route.Before {
+		filter := cfg.Filters[filterKey]
+		handleFuncs = append(handleFuncs, lookupFilter(filter))
 	}
-	router.GET(route.Path, handleFuncs...)
 
+	handleFuncs = append(handleFuncs, Dummy())
+
+	for _, filterKey := range route.After {
+		filter := cfg.Filters[filterKey]
+		handleFuncs = append(handleFuncs, lookupFilter(filter))
+	}
+
+	router.GET(route.Path, handleFuncs...)
+}
+
+func lookupFilter(filter app_config.Filter) gin.HandlerFunc {
+	switch filter.Type {
+	case "LOG":
+		return Log(filter)
+	default:
+		panic(errors.New("Unsupported filter " + filter.Type))
+	}
 }
 
 func bindPostRoute(route app_config.Route, router *gin.Engine) {

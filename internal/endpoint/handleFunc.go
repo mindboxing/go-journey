@@ -11,12 +11,14 @@ import (
 func Log(filter app_config.Filter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		fmt.Println(filter.Parameter["LOGGER_TOKEN"], c.Request.RequestURI)
+		c.Set("V1", "Foo")
 	}
 }
 
 func Dummy() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		fmt.Println("Do something for ", c.Request.RequestURI)
+		val, _ := c.Get("V1")
+		fmt.Println("Do something for ", c.Request.RequestURI, val)
 		c.JSON(200, gin.H{
 			"message": "Dummy",
 		})
