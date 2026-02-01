@@ -1,0 +1,18 @@
+routes:
+  - method: GET
+    path: /doTask
+    url: "http://localhost:8091/doTask"
+    before:
+      - log_before
+    after:
+      - log_after
+
+filters:
+  "log_before": 
+    type: LOG
+    parameter:
+      "LOGGER_TOKEN": BEFORE
+  "log_after": 
+    type: LOG    
+    parameter:
+      "LOGGER_TOKEN": AFTER
